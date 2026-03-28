@@ -1,0 +1,90 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+}
+
+model Dish {
+  id        String      @id @default(cuid())
+  name      String
+  imageUrl  String?
+  localPath String?
+  category  String      @default("OTHER")
+  tags      String      @default("")
+  price     Float?
+  isPublic  Boolean     @default(false)
+  validFrom DateTime?
+  validTo   DateTime?
+  sortOrder Int         @default(0)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime
+  OrderItem OrderItem[]
+  RoomDish  RoomDish[]
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  userName    String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime     @default(now())
+  roomId      String
+  userId      String
+  UserSession UserSession @relation(fields: [userId], references: [userId])
+  Room        Room        @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  OrderItem   OrderItem[]
+}
+
+model OrderItem {
+  id      String @id @default(cuid())
+  orderId String
+  dishId  String
+  Dish    Dish   @relation(fields: [dishId], references: [id])
+  Order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, dishId])
+}
+
+model Room {
+  id          String     @id @default(cuid())
+  name        String
+  code        String     @unique
+  displayCode String     @unique
+  deadline    DateTime?
+  status      String     @default("OPEN")
+  creatorId   String
+  isAdmin     String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime
+  Order       Order[]
+  RoomDish    RoomDish[]
+}
+
+model RoomDish {
+  id     String @id @default(cuid())
+  roomId String
+  dishId String
+  Dish   Dish   @relation(fields: [dishId], references: [id], onDelete: Cascade)
+  Room   Room   @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([roomId, dishId])
+}
+
+model UserSession {
+  id         String   @id @default(cuid())
+  userId     String   @unique
+  nickName   String
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime
+  Order      Order[]
+}
